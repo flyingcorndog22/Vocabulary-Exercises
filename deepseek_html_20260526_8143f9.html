@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Интерактивный тренажёр лексики | 5 упражнений</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg: #f6f4f0;
+    --surface: #ffffff;
+    --surface-hover: #fefcf7;
+    --border: #e2dbd1;
+    --border-focus: #b9aa9a;
+    --accent: #2c6e9e;
+    --accent-light: #e5f0f9;
+    --accent-dark: #1f537a;
+    --success: #2b7a5c;
+    --success-bg: #e2f3ec;
+    --danger: #c45c3a;
+    --danger-bg: #fceee9;
+    --text: #2a241f;
+    --text-light: #6b625a;
+    --text-muted: #a69c91;
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1.2rem 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(2px);
+  }
+
+  header h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+
+  header p {
+    font-size: 0.8rem;
+    color: var(--text-light);
+    margin-top: 4px;
+  }
+
+  .tabs-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem;
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .tab {
+    padding: 0.75rem 1.2rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--text-light);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  .tab:hover {
+    color: var(--accent);
+    background: rgba(44, 110, 158, 0.04);
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  .exercise {
+    display: none;
+    animation: fade 0.25s ease;
+  }
+
+  .exercise.active {
+    display: block;
+  }
+
+  @keyframes fade {
+    from { opacity: 0; transform: translateY(8px);}
+    to { opacity: 1; transform: translateY(0);}
+  }
+
+  .ex-header {
+    margin-bottom: 1.8rem;
+  }
+
+  .ex-header h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .ex-header p {
+    font-size: 0.85rem;
+    color: var(--text-light);
+    margin-top: 6px;
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.8rem;
+  }
+
+  .progress {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    border-radius: 10px;
+    transition: width 0.3s ease;
+  }
+
+  .progress-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-light);
+    background: var(--surface);
+    padding: 0.2rem 0.6rem;
+    border-radius: 40px;
+  }
+
+  /* MATCH LAYOUT */
+  .match-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 700px) {
+    .match-layout {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+  }
+
+  .col-head {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .words-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .word-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: grab;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .word-chip:active { cursor: grabbing; }
+
+  .word-chip:hover:not(.used) {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    transform: translateX(4px);
+  }
+
+  .word-chip.used {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+    background: #f0ede8;
+  }
+
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 800;
+    background: var(--accent-light);
+    color: var(--accent);
+    padding: 3px 8px;
+    border-radius: 30px;
+    min-width: 34px;
+    text-align: center;
+  }
+
+  .defs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .def-slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1.5px dashed var(--border-focus);
+    border-radius: 14px;
+    font-size: 0.85rem;
+    background: var(--surface);
+    transition: all 0.2s;
+  }
+
+  .def-slot.over {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    transform: scale(1.01);
+  }
+
+  .def-slot.correct {
+    border: 1.5px solid var(--success);
+    background: var(--success-bg);
+  }
+
+  .def-slot.wrong {
+    border: 1.5px solid var(--danger);
+    background: var(--danger-bg);
+  }
+
+  .def-num {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: #efebe6;
+    padding: 2px 8px;
+    border-radius: 30px;
+  }
+
+  .def-text {
+    flex: 1;
+    line-height: 1.4;
+  }
+
+  .matched-badge {
+    background: var(--accent-light);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 30px;
+  }
+
+  .rm-btn {
+    background: none;
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    padding: 0 4px;
+    font-weight: bold;
+    transition: 0.1s;
+  }
+
+  .rm-btn:hover {
+    color: var(--danger);
+    transform: scale(1.1);
+  }
+
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn {
+    padding: 8px 20px;
+    border-radius: 40px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    transition: 0.2s;
+    font-family: inherit;
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .btn-accent:hover {
+    background: var(--accent-dark);
+    transform: translateY(-1px);
+  }
+
+  .btn:hover {
+    background: var(--surface-hover);
+    transform: translateY(-1px);
+  }
+
+  .score-msg {
+    font-size: 0.85rem;
+    font-weight: 500;
+    background: var(--surface);
+    padding: 5px 14px;
+    border-radius: 40px;
+  }
+
+  /* EX5 Styles */
+  .word-bank {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.8rem;
+  }
+
+  .bank-chip {
+    background: #f0ede8;
+    border: 1px solid var(--border);
+    padding: 5px 14px;
+    border-radius: 40px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .bank-chip:hover:not(.used) {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    transform: scale(0.98);
+  }
+
+  .bank-chip.used {
+    opacity: 0.4;
+    text-decoration: line-through;
+    pointer-events: none;
+  }
+
+  .story-text {
+    background: var(--surface);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    padding: 1.8rem;
+    font-size: 0.95rem;
+    line-height: 2.2;
+    color: var(--text);
+  }
+
+  .fill-wrap {
+    display: inline-block;
+    position: relative;
+    margin: 0 2px;
+    vertical-align: middle;
+  }
+
+  .fill-num {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 0px 5px;
+    border-radius: 20px;
+    margin-right: 2px;
+  }
+
+  .fill-input {
+    border: none;
+    border-bottom: 2px solid var(--border-focus);
+    background: transparent;
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-family: 'Inter', monospace;
+    width: 130px;
+    text-align: center;
+    outline: none;
+    padding: 2px 4px;
+    transition: 0.1s;
+  }
+
+  .fill-input:focus {
+    border-bottom-color: var(--accent);
+    background: #fffbf5;
+  }
+
+  .fill-input.correct {
+    border-bottom-color: var(--success);
+    color: var(--success);
+  }
+
+  .fill-input.wrong {
+    border-bottom-color: var(--danger);
+    color: var(--danger);
+  }
+
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-4px)}
+    75%{transform:translateX(4px)}
+  }
+  .def-slot.wrong { animation: shake 0.25s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📘 Vocabulary Lab — Interactive drills</h1>
+  <p>Drag & drop • Click • Fill‑in • 5 smart exercises</p>
+</header>
+
+<nav class="tabs-bar" id="tabs">
+  <button class="tab active" data-tab="0">📖 Ex 1 — Definitions (EN)</button>
+  <button class="tab" data-tab="1">📚 Ex 2 — Definitions (EN)</button>
+  <button class="tab" data-tab="2">🇷🇺 Ex 3 — Russian meanings</button>
+  <button class="tab" data-tab="3">🇷🇺 Ex 4 — Russian meanings</button>
+  <button class="tab" data-tab="4">✍️ Ex 5 — Story & cloze</button>
+</nav>
+
+<main class="main">
+  <div id="ex0" class="exercise active"></div>
+  <div id="ex1" class="exercise"></div>
+  <div id="ex2" class="exercise"></div>
+  <div id="ex3" class="exercise"></div>
+  <div id="ex4" class="exercise"></div>
+</main>
+
+<script>
+  // ------------------- CORRECTED DATASETS -------------------
+  const DATA = [
+    { // EX1 - definitions (EN) set 1
+      title: "Exercise 1. Match words with English definitions",
+      desc: "Drag a word onto its definition (or click word → click definition).",
+      words: ["A. barrier","B. determination","C. disguise","D. overcome","E. criticism","F. diplomatic","G. loyal","H. sensitive","I. anxious","J. check in","K. hang around","L. set off","M. slippery","N. terrifying","O. in advance"],
+      defs: [
+        "worried or nervous about something that might happen",
+        "to arrive at a hotel or airport and give your personal details",
+        "to begin a journey",
+        "before a particular time or event in the future",
+        "very frightening",
+        "wet or smooth in a way that makes it easy to fall",
+        "to stay somewhere doing nothing or waiting",
+        "a problem that stops you from doing something",
+        "the ability to continue trying and not give up",
+        "to successfully deal with a problem or difficulty",
+        "a way of changing your appearance so people do not recognise you",
+        "comments that show you disapprove of someone or something",
+        "careful not to offend people",
+        "supporting someone reliably and not changing sides",
+        "easily upset by what other people say"
+      ],
+      answers: [8,9,11,14,13,12,10,0,1,3,2,4,5,6,7]  // fixed mapping
+    },
+    { // EX2 - definitions set 2 (correct)
+      title: "Exercise 2. Match words with definitions (tech & health)",
+      desc: "Match each word to its correct definition.",
+      words: ["A. backup","B. blank","C. come up","D. reset","E. protection","F. scan","G. adverse","H. consciousness","I. infected","J. medication","K. swollen","L. symptom","M. accuse","N. ceasefire","O. investigate"],
+      defs: [
+        "a copy of computer information that you can use if the original is lost",
+        "empty; with no writing, images, sound, or information",
+        "to appear on a computer screen",
+        "to make a machine or device work again by changing its settings",
+        "the process of keeping someone or something safe from harm",
+        "to use equipment to create an electronic copy of a document or picture",
+        "negative, harmful, or bad",
+        "the state of being awake and aware of what is happening",
+        "affected by bacteria or a virus",
+        "medicine that you take to cure or control an illness",
+        "bigger than usual because of an injury or illness",
+        "a sign in your body that shows you have an illness",
+        "to say that someone has done something bad or illegal",
+        "an agreement to stop fighting for a period of time",
+        "to examine facts carefully to find out what happened"
+      ],
+      answers: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
+    },
+    { // EX3 - Russian translations set 1
+      title: "Exercise 3. Сопоставьте слово с переводом (русский)",
+      desc: "Перетащите английское слово на правильный русский перевод.",
+      words: ["A. barrier","B. determination","C. disguise","D. overcome","E. criticism","F. diplomatic","G. loyal","H. sensitive","I. anxious","J. check in","K. hang around","L. set off","M. slippery","N. terrifying","O. in advance"],
+      defs: [
+        "заранее", "скользкий", "преданный / верный", "чувствительный / ранимый",
+        "критика", "тревожный / беспокоящийся", "отправиться в путь",
+        "зарегистрироваться в отеле / на рейс", "преодолеть", "барьер / препятствие",
+        "болтаться без дела / ждать где-то", "дипломатичный / тактичный",
+        "маскировка / замаскироваться", "решимость / целеустремлённость", "пугающий / ужасающий"
+      ],
+      answers: [14,12,6,7,4,8,11,9,3,0,10,5,2,1,13]  // fixed
+    },
+    { // EX4 - Russian translations set 2 (tech/medical)
+      title: "Exercise 4. Сопоставьте слово с переводом (часть 2)",
+      desc: "Выберите правильный русский эквивалент.",
+      words: ["A. backup","B. blank","C. come up","D. reset","E. protection","F. scan","G. adverse","H. consciousness","I. infected","J. medication","K. swollen","L. symptom","M. accuse","N. ceasefire","O. investigate"],
+      defs: [
+        "отрицательный / вредный / неблагоприятный", "появиться на экране",
+        "обвинять", "резервная копия", "лекарство / медикамент", "сознание",
+        "перемирие / прекращение огня", "пустой / без информации", "отсканировать",
+        "заражённый / инфицированный", "защита", "расследовать / изучать факты",
+        "сбросить настройки / перезагрузить настройки", "опухший", "симптом"
+      ],
+      answers: [6,2,12,0,9,7,13,1,5,8,4,14,3,10,11]   // fixed
+    }
+  ];
+
+  // EX5 data
+  const EX5_ANSWERS = ["in advance","check in","blank","come up","reset","backup","scan","hang around","anxious","set off","slippery","terrifying","swollen","infected","medication","symptom","consciousness","diplomatic","accuse","investigate","criticism","adverse","barrier","determination","overcome","disguise","protection","sensitive","loyal","ceasefire"];
+
+  const STORY = `Last month our class went on a study trip, and honestly, it turned into a complete story. We had booked everything [1], but when we arrived at the hotel, we couldn't [2] because their computer system had crashed.
+
+At first, the screen was completely [3]. Then an error message started to [4], and the receptionist had to [5] the system. Luckily, she had made a [6] of all the bookings, so we didn't lose the information. She also had to [7] our documents again because the first copies had disappeared from the system.
+
+While we were waiting, we had to [8] in the lobby for almost two hours. Some students became really [9] because we were supposed to [10] early the next morning. The weather was awful too: the ground outside was wet and [11], and the mountain road looked absolutely [12].
+
+The next day, one student fell and hurt his ankle. It became badly [13], and later the doctor said it might be [14]. He gave him some [15] and told him to watch for any unusual [16]. The student felt dizzy for a moment and nearly lost [17], which scared everyone.
+
+Our teacher stayed calm and tried to be [18] when speaking to the hotel manager. She didn't want to [19] anyone unfairly, but she said they needed to [20] what had gone wrong. The manager accepted some [21], but he also explained that the storm had caused [22] conditions for travel and technology.
+
+For some students, fear was a real [23]. However, the group showed amazing [24] and managed to [25] the difficulties. One student even joked that our calm teacher was like a secret agent in [26].
+
+By the end, everyone understood how important good [27] is when travelling: safe roads, clear rules, and reliable technology all matter. The most [28] students needed extra support because they took every problem personally. But the group stayed [29] to each other.
+
+When the local news reported the chaos, they compared the argument between the hotel and the transport company to a small war. Fortunately, by Sunday evening, they had reached a kind of [30], and both sides agreed to improve their systems.`;
+
+  // ----- MATCH EXERCISES STATE -----
+  let matchStates = [Array(15).fill(null), Array(15).fill(null), Array(15).fill(null), Array(15).fill(null)];
+  let clickSelected = [null, null, null, null];
+  let draggingInfo = null;
+
+  function renderMatch(exIdx) {
+    const container = document.getElementById(`ex${exIdx}`);
+    const data = DATA[exIdx];
+    const state = matchStates[exIdx];
+    const filled = state.filter(v => v !== null).length;
+    const percent = (filled / 15) * 100;
+    let wordsHtml = data.words.map((w, wi) => {
+      const used = state.includes(wi);
+      const isSelected = (clickSelected[exIdx] === wi);
+      return `<div class="word-chip ${used ? 'used' : ''}" data-wi="${wi}" 
+        draggable="${!used}" ondragstart="onDragStartFunc(${exIdx}, ${wi})" 
+        onclick="onWordClickFunc(${exIdx}, ${wi})"
+        style="${isSelected ? 'border-color:var(--accent);background:var(--accent-light);' : ''}">
+        <span class="badge">${w[0]}</span><span>${w.slice(3)}</span>
+      </div>`;
+    }).join('');
+
+    let defsHtml = data.defs.map((def, di) => {
+      const matchedWi = state[di];
+      const isCorrect = (matchedWi !== null && data.answers[di] === matchedWi);
+      let statusClass = '';
+      if (matchedWi !== null) statusClass = isCorrect ? 'correct' : 'wrong';
+      return `<div class="def-slot ${statusClass}" data-di="${di}" ondragover="onDragOverFunc(event)" ondragleave="onDragLeaveFunc(event)" ondrop="onDropFunc(event, ${exIdx}, ${di})" onclick="onDefClickFunc(${exIdx}, ${di})">
+        <span class="def-num">${di+1}</span>
+        <span class="def-text">${def}</span>
+        ${matchedWi !== null ? `<span class="matched-badge">${data.words[matchedWi][0]}</span><button class="rm-btn" onclick="event.stopPropagation(); removeSlotFunc(${exIdx}, ${di})">✕</button>` : ''}
+      </div>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="ex-header"><h2>${data.title}</h2><p>${data.desc}</p></div>
+      <div class="progress-wrap"><div class="progress"><div class="progress-bar" style="width:${percent}%"></div></div><span class="progress-label">${filled}/15</span></div>
+      <div class="match-layout"><div><div class="col-head">📌 WORDS</div><div class="words-list">${wordsHtml}</div></div><div><div class="col-head">🎯 MATCH</div><div class="defs-list">${defsHtml}</div></div></div>
+      <div class="actions"><button class="btn btn-accent" onclick="checkMatchFunc(${exIdx})">✓ Check answers</button><button class="btn" onclick="resetMatchFunc(${exIdx})">⟳ Reset</button><span class="score-msg" id="sc${exIdx}"></span></div>
+    `;
+  }
+
+  window.onDragStartFunc = (idx, wi) => { draggingInfo = { idx, wi }; };
+  window.onDragOverFunc = (e) => { e.preventDefault(); e.currentTarget.classList.add('over'); };
+  window.onDragLeaveFunc = (e) => { e.currentTarget.classList.remove('over'); };
+  window.onDropFunc = (e, idx, di) => {
+    e.preventDefault(); e.currentTarget.classList.remove('over');
+    if (!draggingInfo || draggingInfo.idx !== idx) return;
+    const wi = draggingInfo.wi;
+    draggingInfo = null;
+    const prevSlot = matchStates[idx].indexOf(wi);
+    if (prevSlot !== -1) matchStates[idx][prevSlot] = null;
+    matchStates[idx][di] = wi;
+    clickSelected[idx] = null;
+    renderMatch(idx);
+  };
+  window.onWordClickFunc = (idx, wi) => {
+    if (matchStates[idx].includes(wi)) return;
+    clickSelected[idx] = (clickSelected[idx] === wi) ? null : wi;
+    renderMatch(idx);
+  };
+  window.onDefClickFunc = (idx, di) => {
+    if (clickSelected[idx] !== null) {
+      const wi = clickSelected[idx];
+      const prev = matchStates[idx].indexOf(wi);
+      if (prev !== -1) matchStates[idx][prev] = null;
+      matchStates[idx][di] = wi;
+      clickSelected[idx] = null;
+      renderMatch(idx);
+    }
+  };
+  window.removeSlotFunc = (idx, di) => {
+    matchStates[idx][di] = null;
+    document.getElementById(`sc${idx}`).innerHTML = '';
+    renderMatch(idx);
+  };
+  window.checkMatchFunc = (idx) => {
+    const state = matchStates[idx];
+    const answers = DATA[idx].answers;
+    let correct = 0, filled = 0;
+    state.forEach((wi, di) => { if (wi !== null) { filled++; if (answers[di] === wi) correct++; } });
+    const msgDiv = document.getElementById(`sc${idx}`);
+    if (!filled) { msgDiv.innerHTML = '❓ Fill some matches first'; return; }
+    msgDiv.innerHTML = `✅ <strong>${correct}</strong> / ${filled} correct ${(filled===15 && correct===15) ? '🎉 Perfect!' : ''}`;
+    renderMatch(idx);
+  };
+  window.resetMatchFunc = (idx) => {
+    matchStates[idx] = Array(15).fill(null);
+    clickSelected[idx] = null;
+    document.getElementById(`sc${idx}`).innerHTML = '';
+    renderMatch(idx);
+  };
+
+  // ---------------- EXERCISE 5 (improved live UI) ----------------
+  let ex5Answers = Array(30).fill('');
+  let activeBlankIndex = null;
+
+  function updateEx5UI() {
+    const container = document.getElementById('ex4');
+    const filledCount = ex5Answers.filter(v => v.trim() !== '').length;
+    const percent = (filledCount / 30) * 100;
+    // rebuild bank with used status
+    const allWordsSorted = [...EX5_ANSWERS].sort();
+    const usedSet = new Set(ex5Answers.map(v => v.toLowerCase().trim()));
+    const bankHtml = allWordsSorted.map(w => {
+      const isUsed = usedSet.has(w.toLowerCase());
+      return `<button class="bank-chip ${isUsed ? 'used' : ''}" onclick="bankClickFunc('${w.replace(/'/g, "\\'")}')">${w}</button>`;
+    }).join('');
+
+    // build story with input fields
+    let storyIndex = 0;
+    let storyHtml = STORY.replace(/\[(\d+)\]/g, (match, num) => {
+      const idx = parseInt(num) - 1;
+      const val = ex5Answers[idx];
+      let cls = '';
+      if (val !== '') {
+        cls = (val.toLowerCase().trim() === EX5_ANSWERS[idx].toLowerCase()) ? 'correct' : 'wrong';
+      }
+      if (activeBlankIndex === idx && !cls) cls = 'selected';
+      return `<span class="fill-wrap"><sup class="fill-num">${num}</sup><input class="fill-input ${cls}" id="blank_${idx}" type="text" value="${escapeHtml(val)}" placeholder="___" autocomplete="off" data-idx="${idx}"></span>`;
+    }).replace(/\n/g, '<br>');
+
+    container.innerHTML = `
+      <div class="ex-header"><h2>📖 Exercise 5. Complete the story</h2><p>Click any blank → then click a word from the bank OR type directly. Answers are auto-checked visually.</p></div>
+      <div class="progress-wrap"><div class="progress"><div class="progress-bar" style="width:${percent}%"></div></div><span class="progress-label">${filledCount}/30</span></div>
+      <div class="word-bank">${bankHtml}</div>
+      <div class="story-text">${storyHtml}</div>
+      <div class="actions"><button class="btn btn-accent" onclick="finalCheckEx5()">📋 Check answers</button><button class="btn" onclick="resetEx5Func()">⟳ Reset story</button><span class="score-msg" id="sc4"></span></div>
+    `;
+
+    // attach input listeners
+    for (let i = 0; i < 30; i++) {
+      const input = document.getElementById(`blank_${i}`);
+      if (input) {
+        input.addEventListener('focus', () => { activeBlankIndex = i; });
+        input.addEventListener('input', (e) => {
+          ex5Answers[i] = e.target.value;
+          updateEx5Light(i);
+        });
+      }
+    }
+    if (activeBlankIndex !== null) {
+      const focused = document.getElementById(`blank_${activeBlankIndex}`);
+      if (focused) focused.focus();
+    }
+  }
+
+  function updateEx5Light(changedIdx) {
+    const filledCount = ex5Answers.filter(v => v.trim() !== '').length;
+    const percent = (filledCount / 30) * 100;
+    const progBar = document.querySelector('#ex4 .progress-bar');
+    const progLabel = document.querySelector('#ex4 .progress-label');
+    if (progBar) progBar.style.width = `${percent}%`;
+    if (progLabel) progLabel.innerText = `${filledCount}/30`;
+    // update bank used style
+    const usedSet = new Set(ex5Answers.map(v => v.toLowerCase().trim()));
+    document.querySelectorAll('#ex4 .bank-chip').forEach(btn => {
+      const word = btn.innerText;
+      if (usedSet.has(word.toLowerCase())) btn.classList.add('used');
+      else btn.classList.remove('used');
+    });
+    // update class for specific input
+    const inputEl = document.getElementById(`blank_${changedIdx}`);
+    if (inputEl) {
+      const val = ex5Answers[changedIdx];
+      if (val.trim() !== '') {
+        const isCorrect = (val.toLowerCase().trim() === EX5_ANSWERS[changedIdx].toLowerCase());
+        inputEl.classList.remove('correct', 'wrong');
+        inputEl.classList.add(isCorrect ? 'correct' : 'wrong');
+      } else {
+        inputEl.classList.remove('correct', 'wrong');
+      }
+    }
+  }
+
+  window.bankClickFunc = (word) => {
+    if (activeBlankIndex !== null) {
+      ex5Answers[activeBlankIndex] = word;
+      updateEx5UI();  // full refresh keeps focus? we'll restore
+      setTimeout(() => {
+        const newInput = document.getElementById(`blank_${activeBlankIndex}`);
+        if (newInput) newInput.focus();
+      }, 20);
+    }
+  };
+  window.finalCheckEx5 = () => {
+    let correct = 0, filled = 0;
+    ex5Answers.forEach((val, i) => {
+      if (val.trim() !== '') {
+        filled++;
+        if (val.toLowerCase().trim() === EX5_ANSWERS[i].toLowerCase()) correct++;
+      }
+    });
+    const msgSpan = document.getElementById('sc4');
+    if (!filled) { msgSpan.innerHTML = '❓ Fill at least one blank'; return; }
+    msgSpan.innerHTML = `🏆 <strong>${correct}</strong> / ${filled} correct ${filled===30 && correct===30 ? '🌟 MASTER!' : ''}`;
+    updateEx5UI();
+  };
+  window.resetEx5Func = () => {
+    ex5Answers = Array(30).fill('');
+    activeBlankIndex = null;
+    const msgSpan = document.getElementById('sc4');
+    if (msgSpan) msgSpan.innerHTML = '';
+    updateEx5UI();
+  };
+  function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+  // ----- TABS & INIT -----
+  function switchTab(n) {
+    document.querySelectorAll('.tab').forEach((btn, i) => btn.classList.toggle('active', i === n));
+    document.querySelectorAll('.exercise').forEach((div, i) => div.classList.toggle('active', i === n));
+    if (n === 4 && document.getElementById('ex4').innerHTML === '') updateEx5UI();
+  }
+
+  for (let i = 0; i < 4; i++) renderMatch(i);
+  // pre-build ex5 when needed
+  document.getElementById('ex4').innerHTML = '<div class="ex-header"><h2>Loading story...</h2></div>';
+  setTimeout(() => { if(document.querySelector('.tab.active')?.dataset?.tab === '4' || true) updateEx5UI(); }, 10);
+
+  document.querySelectorAll('.tab').forEach((btn, idx) => {
+    btn.addEventListener('click', () => switchTab(idx));
+  });
+  // ensure ex5 loaded when clicked
+  window.addEventListener('load', () => { updateEx5UI(); });
+</script>
+</body>
+</html>
